@@ -34,6 +34,48 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- Medición GA4 ASSUR (2026-12-02): G-4WYW3NN9VY, cross-domain con assur.mx -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4WYW3NN9VY"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){ dataLayer.push(arguments); }
+gtag('js', new Date());
+gtag('config', 'G-4WYW3NN9VY', {
+  linker: { domains: ['assur.mx', 'www.assur.mx', 'calculadora.assur.mx'] }
+});
+// Envía un evento a GA4 sin bloquear la UI. Nunca incluye nombre, teléfono ni correo.
+function assurTrack(nombre, params) {
+  try { gtag('event', nombre, params || {}); } catch (e) {}
+}
+(function () {
+  // Interacción real del usuario por módulo (las pestañas son #sec-<modulo>).
+  var enviados = {}, timers = {};
+  window.__assurModulosUsuario = {};
+  function moduloDe(el) {
+    var sec = el && el.closest ? el.closest('[id^="sec-"]') : null;
+    return sec ? sec.id.slice(4) : null;
+  }
+  function alEditar(e) {
+    if (!e.isTrusted) return;               // ignora cálculos automáticos y eventos sintéticos
+    var mod = moduloDe(e.target);
+    if (!mod) return;
+    window.__assurModulosUsuario[mod] = true;
+    if (mod === 'disenio-concreto') window.__assurM9UserEdit = true;
+    if (enviados[mod]) return;              // un evento por módulo y por carga de página
+    clearTimeout(timers[mod]);
+    timers[mod] = setTimeout(function () {
+      enviados[mod] = true;
+      assurTrack('calc_hidraulica_calculo', { modulo: mod });
+    }, 1200);
+  }
+  document.addEventListener('input', alEditar, true);
+  document.addEventListener('change', alEditar, true);
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href*="wa.me"], a[href*="api.whatsapp.com"]') : null;
+    if (a) assurTrack('whatsapp_click', { origen: 'calculadora_hidraulica', link_url: a.href.split('?')[0] });
+  }, true);
+})();
+</script>
 <style>
 :root {
   --teal:#01696F; --teal-d:#0A2D37; --gold:#D19900; --ink:#28251D;
@@ -4728,6 +4770,12 @@ function generarPDF() {
 
   // ── LOG de reporte a Google Sheets ────────────────────────────────────────
   assurLogReporte(nombre, tel, correo);
+  // ── GA4: reporte PDF con datos de contacto = lead (sin datos personales) ──
+  if (typeof assurTrack === 'function') {
+    var modsPdf = Object.keys(window.__assurModulosUsuario || {}).join(',');
+    assurTrack('calc_hidraulica_pdf', { modulos: modsPdf });
+    assurTrack('generate_lead', { lead_source: 'calculadora_hidraulica', modulos: modsPdf });
+  }
   // ─────────────────────────────────────────────────────────────────────────
 
   const { jsPDF } = window.jspdf;
@@ -6398,6 +6446,20 @@ var ASSUR_M9_LOG_URL = 'https://script.google.com/macros/s/AKfycbzy7I-zlqZs2nkNG
 
 function m9LogDiseno(DN, carga_tipo, qTraf, qCalc, Bf, tipo, hr) {
   if (!ASSUR_M9_LOG_URL || ASSUR_M9_LOG_URL === 'PENDIENTE_URL_APPS_SCRIPT') return;
+  // Solo registrar diseños hechos por el usuario: el cálculo automático de
+  // DOMContentLoaded (valores por defecto) no cuenta como uso real.
+  if (!window.__assurM9UserEdit) return;
+  // Espera a que el usuario termine de escribir y evita duplicados exactos.
+  var clave = [DN, carga_tipo, qTraf, qCalc.toFixed(2), Bf, tipo, hr].join('|');
+  clearTimeout(window.__assurM9LogTimer);
+  window.__assurM9LogTimer = setTimeout(function () {
+    if (clave === window.__assurM9UltimoLog) return;
+    window.__assurM9UltimoLog = clave;
+    m9EnviarLog(DN, carga_tipo, qTraf, qCalc, Bf, tipo, hr);
+  }, 1500);
+}
+
+function m9EnviarLog(DN, carga_tipo, qTraf, qCalc, Bf, tipo, hr) {
   // Generar session_id simple (aleatorio por sesión de carga de página)
   if (!window._assurSessId) {
     window._assurSessId = 'sess_' + Math.random().toString(36).substr(2, 9);
