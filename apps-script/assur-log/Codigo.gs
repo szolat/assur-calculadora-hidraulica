@@ -15,7 +15,8 @@ var CRM_ID          = "1uslDHH4UvATJ10089sK6mubSYvQnQnmhngMmmaMT7vw";
 var CRM_ORIGEN      = "Calculadora Hidráulica";
 var WA_PHONE_ID     = "256026066207129";
 var WA_TOKEN        = PropertiesService.getScriptProperties().getProperty("WA_TOKEN") || "";
-var WA_RECIPIENT    = "525545715720";
+var WA_RECIPIENT    = PropertiesService.getScriptProperties().getProperty("WA_RECIPIENT") || "522281398833"; // no puede ser el mismo número de ASSUR
+var WA_TEMPLATE     = "aviso_reporte_calculadora"; // plantilla UTILITY es_MX aprobada por Meta
 
 function doPost(e) {
   try {
@@ -152,20 +153,26 @@ function enviarWhatsApp_(data) {
     var correo   = data.correo        || "(sin correo)";
     var modulos  = data.modulos_usados|| "(ninguno)";
 
-    var mensaje =
-      "🔔 *ASSUR — Nuevo reporte*\n\n" +
-      "👤 *" + nombre + "*\n" +
-      "📞 " + telefono + "\n" +
-      "📧 " + correo   + "\n\n" +
-      "📐 *Módulos:* " + modulos + "\n\n" +
-      "📊 Ver datos completos:\nhttps://docs.google.com/spreadsheets/d/" + SHEET_ID + "/edit#gid=1165257334";
-
+    var corta = function (v) { return String(v).replace(/[\n\t]+/g, " ").replace(/ {4,}/g, " ").slice(0, 200); };
     var url     = "https://graph.facebook.com/v19.0/" + WA_PHONE_ID + "/messages";
+    // Fuera de la ventana de 24 h Meta solo entrega plantillas aprobadas.
     var payload = JSON.stringify({
       messaging_product: "whatsapp",
       to:   WA_RECIPIENT,
-      type: "text",
-      text: { body: mensaje }
+      type: "template",
+      template: {
+        name: WA_TEMPLATE,
+        language: { code: "es_MX" },
+        components: [{
+          type: "body",
+          parameters: [
+            { type: "text", text: corta(nombre) },
+            { type: "text", text: corta(telefono) },
+            { type: "text", text: corta(correo) },
+            { type: "text", text: corta(modulos) }
+          ]
+        }]
+      }
     });
 
     var options = {
