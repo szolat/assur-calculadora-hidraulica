@@ -23,3 +23,7 @@ Modificaciones intencionales posteriores a scripts o body exigen revisar el diff
 ## Alcance
 
 Validación realizada el 12/11/2026 en Linux con Node 20.20.2, incluyendo ruta con espacios y directorio de trabajo externo. No se requiere npm, dependencias ni navegador para esta suite; no sustituye un validador semántico externo o la revisión del DOM de producción.
+
+## Revisión 2026-12-02 (medición GA4)
+
+Se agregan intencionalmente dos bloques `<script>` en `<head>` (gtag.js de GA4 `G-4WYW3NN9VY` con cross-domain `assur.mx` y el helper `assurTrack`) y se modifica `m9LogDiseno` y `generarPDF` en el cuerpo. La suite activa usa `fixtures/seo-release-2026-12-02.json`; la referencia del 2026-11-12 se conserva. Pruebas de comportamiento en `tests/medicion.test.cjs`.

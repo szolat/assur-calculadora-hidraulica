@@ -5,18 +5,18 @@ const {createHash} = require('node:crypto');
 const path = require('node:path');
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const baseline=require('./fixtures/seo-release-2026-11-12.json');
+const baseline=require('./fixtures/seo-release-2026-12-02.json');
 const hash=value=>createHash('sha256').update(value).digest('hex');
 test('SEO: referencia local fija y con huellas SHA-256 válidas',()=>{
-  assert.equal(baseline.sourceBase,'65ff146d20532a032944e33adb21e2b3ec900510');
-  assert.equal(baseline.revision,'release/reportes-pdf-2026-11-12');
+  assert.equal(baseline.sourceBase,'1015754147b2d5971054aa436a46804b545f3cf9');
+  assert.equal(baseline.revision,'feat/medicion-ga4-calculadora-2026-12-02');
   assert.equal(baseline.path,'index.html');
   assert.equal(baseline.algorithm,'sha256');
   assert.ok(baseline.scripts.length>0);
   for(const digest of [...baseline.scripts,baseline.body])
     assert.match(digest,/^[a-f0-9]{64}$/);
 });
-test('SEO: scripts y cuerpo coinciden con la integración revisada del 2026-11-12',()=>{
+test('SEO: scripts y cuerpo coinciden con la integración revisada del 2026-12-02 (medición GA4)',()=>{
   const scripts=x=>[...x.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
     .filter(m=>!m[1].includes('application/ld+json')).map(m=>m[0]);
   assert.deepEqual(scripts(html).map(hash),baseline.scripts);
