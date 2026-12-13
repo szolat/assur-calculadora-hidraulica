@@ -21,6 +21,7 @@ var WA_TEMPLATE     = "aviso_reporte_calculadora"; // plantilla UTILITY es_MX ap
 function doPost(e) {
   try {
     var data    = JSON.parse(e.postData.contents);
+    if (data.sheet === 'isocindu') return manejarIsocindu_(data); // Calculadora Isocindu → CRM (2026-12-13)
     var ss      = SpreadsheetApp.openById(SHEET_ID);
     var tabName = (data.sheet === TAB_REPORTES) ? TAB_REPORTES : TAB_EVENTOS;
     var sheet   = ss.getSheetByName(tabName) || ss.getSheetByName(TAB_EVENTOS);
