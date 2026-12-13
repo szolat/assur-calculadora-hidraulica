@@ -55,6 +55,14 @@ function assurTrack(nombre, params) {
     var sec = el && el.closest ? el.closest('[id^="sec-"]') : null;
     return sec ? sec.id.slice(4) : null;
   }
+  // Registro anónimo de uso (sin datos personales). Función global para poder desactivarla en QA.
+  window.assurLogCalculo = function (mod, est) {
+    if (!window._assurSessId) window._assurSessId = 'sess_' + Math.random().toString(36).substr(2, 9);
+    fetch('https://script.google.com/macros/s/AKfycbzy7I-zlqZs2nkNGvormIacpM7O0V8ni255ylOyk84LGGQsQ4PqokReMsHBJ18U9BD-/exec', {
+      method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ sheet: 'hidraulica', tipo: 'calculo', modulo: mod, estado: est, session_id: window._assurSessId })
+    }).catch(function () {});
+  };
   function alEditar(e) {
     if (!e.isTrusted) return;               // ignora cálculos automáticos y eventos sintéticos
     var mod = moduloDe(e.target);
@@ -67,13 +75,7 @@ function assurTrack(nombre, params) {
       enviados[mod] = true;
       var est = (document.getElementById('c-estado') || {}).value || '';
       assurTrack('calc_hidraulica_calculo', { modulo: mod, estado_obra: est });
-      try {
-        if (!window._assurSessId) window._assurSessId = 'sess_' + Math.random().toString(36).substr(2, 9);
-        fetch('https://script.google.com/macros/s/AKfycbzy7I-zlqZs2nkNGvormIacpM7O0V8ni255ylOyk84LGGQsQ4PqokReMsHBJ18U9BD-/exec', {
-          method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ sheet: 'hidraulica', tipo: 'calculo', modulo: mod, estado: est, session_id: window._assurSessId })
-        }).catch(function () {});
-      } catch (err) {}
+      try { window.assurLogCalculo(mod, est); } catch (err) {}
       var cta = document.getElementById('assur-cta-guardar');
       if (cta) cta.classList.add('show');
     }, 1200);

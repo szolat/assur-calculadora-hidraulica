@@ -37,6 +37,7 @@ test.beforeEach(async({page})=>{
     for(const key of Object.keys(STATE)) STATE[key]=null;
     // No registrar datos de pruebas ni descargar al equipo del usuario.
     window.assurLogReporte=()=>{};
+    window.assurLogCalculo=()=>{};
     const PDF=window.jspdf.jsPDF;
     window.jspdf.jsPDF=function(...args){
       const doc=new PDF(...args),text=doc.text.bind(doc),calls=[],images=[];
@@ -71,12 +72,19 @@ async function calculate(page,module){
   if(fn) await page.locator(`#sec-${tab} button[onclick="${fn}()"]`).click();
   else await page.locator('#inst-prof').fill('2.7');
 }
+async function fillContact(page,tel='0000000000'){
+  await page.locator('#pdf-nombre').fill('QA ASSUR');
+  await page.locator('#pdf-tel').fill(tel);
+  await page.locator('#pdf-correo').fill('qa@example.invalid');
+  await page.locator('#pdf-estado').selectOption('Veracruz');
+  await page.locator('#pdf-perfil').selectOption('Estudiante / académico');
+  await page.locator('#pdf-etapa').selectOption('Solo estoy aprendiendo');
+  await page.locator('#pdf-aviso').check();
+}
 async function exportPDF(page){
   await page.locator('.tab-btn[onclick="showTab(\'reporte\')"]').click();
   await page.getByRole('button',{name:'📄 Descargar PDF',exact:true}).click();
-  await page.locator('#pdf-nombre').fill('QA ASSUR');
-  await page.locator('#pdf-tel').fill('0000000000');
-  await page.locator('#pdf-correo').fill('qa@example.invalid');
+  await fillContact(page);
   await page.getByRole('button',{name:'📥 Generar PDF',exact:true}).click();
   const pdf=await page.evaluate(()=>window.__reportPDF);
   expect(pdf).toBeTruthy();
@@ -190,8 +198,7 @@ test('Motor PDF ausente: avisa y no registra datos ni genera archivo',async({pag
   await page.evaluate(()=>{window.jspdf=undefined;});
   await page.locator('.tab-btn[onclick="showTab(\'reporte\')"]').click();
   await page.getByRole('button',{name:'📄 Descargar PDF',exact:true}).click();
-  for(const [id,value] of [['nombre','QA'],['tel','000'],['correo','qa@example.invalid']])
-    await page.locator('#pdf-'+id).fill(value);
+  await fillContact(page);
   await page.getByRole('button',{name:'📥 Generar PDF',exact:true}).click();
   await expect(page.locator('#pdf-error')).toContainText('No se pudo cargar el motor PDF');
   expect(await page.evaluate(()=>window.__reportPDF)).toBeUndefined();
