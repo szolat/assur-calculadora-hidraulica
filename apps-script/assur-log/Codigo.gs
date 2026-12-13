@@ -21,6 +21,8 @@ var WA_TEMPLATE     = "aviso_reporte_calculadora"; // plantilla UTILITY es_MX ap
 function doPost(e) {
   try {
     var data    = JSON.parse(e.postData.contents);
+    if (data.sheet === 'isocindu') return manejarIsocindu_(data); // Calculadora Isocindu → CRM (2026-12-13)
+    if (data.sheet === 'hidraulica') return manejarHidraulica_(data); // uso anónimo por estado (2026-12-13)
     var ss      = SpreadsheetApp.openById(SHEET_ID);
     var tabName = (data.sheet === TAB_REPORTES) ? TAB_REPORTES : TAB_EVENTOS;
     var sheet   = ss.getSheetByName(tabName) || ss.getSheetByName(TAB_EVENTOS);
@@ -30,7 +32,7 @@ function doPost(e) {
       row = [
         data.ts               || new Date().toISOString(),
         data.nombre           || "",
-        data.telefono         || "",
+        data.telefono ? "'" + String(data.telefono) : "",
         data.correo           || "",
         data.session_id       || "",
         data.modulos_usados   || "",
@@ -72,7 +74,7 @@ function doPost(e) {
 
       sheet.appendRow(row);
       var leadId = "";
-      try { leadId = agregarLeadCRM_(data); } catch (crmErr) { registrarFallo_("FALLO CRM", crmErr.message); }
+      try { leadId = leadHidraulica_(data); } catch (crmErr) { registrarFallo_("FALLO CRM", crmErr.message); }
       data._leadId = leadId;
       enviarEmail_(data);
       enviarWhatsApp_(data);
@@ -113,13 +115,19 @@ function enviarEmail_(data) {
   try { ts = new Date(data.ts).toLocaleString("es-MX", { timeZone: "America/Mexico_City" }); }
   catch(e) { ts = new Date().toLocaleString("es-MX", { timeZone: "America/Mexico_City" }); }
 
-  var asunto = "ASSUR — Nuevo reporte: " + nombre + (data._leadId ? " (" + data._leadId + ")" : "");
+  var asunto = "ASSUR — Nuevo reporte" + (data._semaforo ? " " + data._semaforo : "") + ": " + nombre + (data._leadId ? " (" + data._leadId + ")" : (data._semaforo === "GRIS" ? " (comunidad, no entra al embudo)" : ""));
   var cuerpo =
     "Nuevo reporte PDF generado en la Calculadora Hidráulica ASSUR.\n\n" +
     "CONTACTO\n" +
     "Nombre:   " + nombre   + "\n" +
     "Teléfono: " + telefono + "\n" +
     "Correo:   " + correo   + "\n" +
+    "Empresa:  " + (data.empresa || "-") + "\n" +
+    "Estado:   " + (data.estado_obra || data.caudal_estado || "-") + "\n" +
+    "Perfil:   " + (data.perfil || "-") + " · " + (data.etapa || "-") + "\n" +
+    "Calificación: " + (data._semaforo || "-") + " (" + (data._motivo || "") + ")\n" +
+    "Producto sugerido: " + (data._producto || "-") + "\n" +
+    "Acepta información: " + (data.acepta_info ? "Sí" : "No") + "\n" +
     "Fecha:    " + ts       + "\n\n" +
     "MÓDULOS USADOS\n" + modulos + "\n\n" +
     "DATOS TÉCNICOS\n" +
