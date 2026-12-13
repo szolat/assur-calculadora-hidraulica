@@ -65,7 +65,17 @@ function assurTrack(nombre, params) {
     clearTimeout(timers[mod]);
     timers[mod] = setTimeout(function () {
       enviados[mod] = true;
-      assurTrack('calc_hidraulica_calculo', { modulo: mod });
+      var est = (document.getElementById('c-estado') || {}).value || '';
+      assurTrack('calc_hidraulica_calculo', { modulo: mod, estado_obra: est });
+      try {
+        if (!window._assurSessId) window._assurSessId = 'sess_' + Math.random().toString(36).substr(2, 9);
+        fetch('https://script.google.com/macros/s/AKfycbzy7I-zlqZs2nkNGvormIacpM7O0V8ni255ylOyk84LGGQsQ4PqokReMsHBJ18U9BD-/exec', {
+          method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ sheet: 'hidraulica', tipo: 'calculo', modulo: mod, estado: est, session_id: window._assurSessId })
+        }).catch(function () {});
+      } catch (err) {}
+      var cta = document.getElementById('assur-cta-guardar');
+      if (cta) cta.classList.add('show');
     }, 1200);
   }
   document.addEventListener('input', alEditar, true);
@@ -162,7 +172,14 @@ tr.highlight td{background:#e6f4f4;font-weight:700}
 .modal{background:#fff;border-radius:12px;padding:32px;max-width:420px;width:90%;box-shadow:0 8px 40px rgba(0,0,0,.25)}
 .modal h3{font-size:1.15rem;color:var(--teal-d);margin-bottom:6px}
 .modal p{font-size:.83rem;color:#666;margin-bottom:18px}
-.modal .form-grid{grid-template-columns:1fr}
+.modal .form-grid{grid-template-columns:1fr 1fr}
+@media(max-width:560px){.modal .form-grid{grid-template-columns:1fr}}
+.modal{max-width:560px;max-height:92vh;overflow-y:auto}
+.modal select{width:100%}
+.pdf-check{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;color:#444;margin:8px 0;line-height:1.4}
+.pdf-check input{margin-top:3px;width:auto}
+#assur-cta-guardar{position:fixed;right:18px;bottom:18px;z-index:900;display:none;background:#D19900;color:#1a1a1a;border:0;border-radius:999px;padding:12px 18px;font-weight:700;font-size:.9rem;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+#assur-cta-guardar.show{display:block}
 
 /* ALERT */
 .alert{padding:10px 14px;border-radius:7px;font-size:.83rem;margin-top:10px}
@@ -3032,10 +3049,11 @@ tr.highlight td{background:#e6f4f4;font-weight:700}
 <!-- ============================================================
      MODAL PDF
      ============================================================ -->
+<button id="assur-cta-guardar" type="button" onclick="abrirModalPDF()">💾 Guardar mi diseño · PDF gratis</button>
 <div class="modal-overlay" id="modal-pdf">
   <div class="modal">
-    <h3>📄 Descargar Reporte PDF</h3>
-    <p>Complete sus datos para generar el reporte técnico personalizado con los resultados calculados.</p>
+    <h3>📄 Descargar reporte PDF y revisión gratuita</h3>
+    <p>Complete sus datos para generar el reporte técnico con sus resultados. Un ingeniero de ASSUR puede revisar su diseño y proponerle canales, rejillas o tubería para su obra.</p>
     <div class="form-grid">
       <div>
         <label>Nombre completo *</label>
@@ -3049,7 +3067,26 @@ tr.highlight td{background:#e6f4f4;font-weight:700}
         <label>Correo electrónico *</label>
         <input type="email" id="pdf-correo" placeholder="juan@empresa.mx">
       </div>
+      <div>
+        <label>Empresa</label>
+        <input type="text" id="pdf-empresa" placeholder="Constructora / despacho" maxlength="100">
+      </div>
+      <div>
+        <label>Estado de la obra *</label>
+        <select id="pdf-estado"><option value="">Selecciona</option></select>
+      </div>
+      <div>
+        <label>¿Quién es usted? *</label>
+        <select id="pdf-perfil"><option value="">Selecciona</option><option>Constructora / contratista</option><option>Desarrollador / inmobiliaria</option><option>Gobierno / municipio / organismo operador</option><option>Industria / planta</option><option>Despacho de proyecto / proyectista</option><option>Estudiante / académico</option><option>Particular</option></select>
+      </div>
+      <div>
+        <label>Etapa del proyecto *</label>
+        <select id="pdf-etapa"><option value="">Selecciona</option><option>Obra en los próximos 3 meses</option><option>Licitación / presupuesto</option><option>Anteproyecto / diseño</option><option>Solo estoy aprendiendo</option></select>
+      </div>
     </div>
+    <label class="pdf-check"><input type="checkbox" id="pdf-aviso"> <span>Acepto el <a href="https://www.assur.mx/aviso-de-privacidad" target="_blank" rel="noopener">Aviso de Privacidad</a> y que ASSUR me contacte sobre este cálculo. *</span></label>
+    <label class="pdf-check"><input type="checkbox" id="pdf-info"> <span>Quiero recibir fichas técnicas, cursos y novedades de ASSUR.</span></label>
+    <input type="text" id="pdf-web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
     <div id="pdf-error" class="alert alert-warn" style="display:none">Por favor complete todos los campos.</div>
     <div style="display:flex;gap:10px;margin-top:18px">
       <button class="btn btn-primary" onclick="generarPDF()">📥 Generar PDF</button>
@@ -4734,6 +4771,14 @@ function setCN(id, ok, nota) {
 // =============================================================
 function abrirModalPDF() {
   actualizarReporte();
+  var se = document.getElementById('pdf-estado');
+  if (se && se.options.length <= 1) {
+    Object.keys(ESTADOS_I).sort(function (a, b) { return a.localeCompare(b, 'es'); }).forEach(function (e) {
+      var o = document.createElement('option'); o.textContent = e; se.appendChild(o);
+    });
+  }
+  if (se && !se.value) { var ce = document.getElementById('c-estado'); if (ce && ce.value) se.value = ce.value; }
+  if (typeof assurTrack === 'function') assurTrack('calc_hidraulica_modal_pdf', {});
   document.getElementById('modal-pdf').classList.add('open');
 }
 
@@ -4753,9 +4798,23 @@ function generarPDF() {
   const nombre = document.getElementById('pdf-nombre').value.trim();
   const tel    = document.getElementById('pdf-tel').value.trim();
   const correo = document.getElementById('pdf-correo').value.trim();
-
-  if(!nombre || !tel || !correo) {
-    document.getElementById('pdf-error').textContent = 'Por favor complete todos los campos.';
+  const extra = {
+    empresa: document.getElementById('pdf-empresa').value.trim(),
+    estado_obra: document.getElementById('pdf-estado').value,
+    perfil: document.getElementById('pdf-perfil').value,
+    etapa: document.getElementById('pdf-etapa').value,
+    acepta_aviso: document.getElementById('pdf-aviso').checked,
+    acepta_info: document.getElementById('pdf-info').checked,
+    website: document.getElementById('pdf-web').value
+  };
+  const telDig = tel.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '').replace(/^1(?=\d{10}$)/, '');
+  let errPdf = '';
+  if (!nombre || !tel || !correo || !extra.estado_obra || !extra.perfil || !extra.etapa) errPdf = 'Por favor complete los campos marcados con *.';
+  else if (telDig.length !== 10) errPdf = 'Escriba su teléfono o WhatsApp a 10 dígitos.';
+  else if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(correo)) errPdf = 'Revise su correo electrónico.';
+  else if (!extra.acepta_aviso) errPdf = 'Para generar el reporte acepte el Aviso de Privacidad.';
+  if (errPdf) {
+    document.getElementById('pdf-error').textContent = errPdf;
     document.getElementById('pdf-error').style.display = 'block';
     return;
   }
@@ -4769,12 +4828,12 @@ function generarPDF() {
   cerrarModal();
 
   // ── LOG de reporte a Google Sheets ────────────────────────────────────────
-  assurLogReporte(nombre, tel, correo);
+  assurLogReporte(nombre, telDig, correo, extra);
   // ── GA4: reporte PDF con datos de contacto = lead (sin datos personales) ──
   if (typeof assurTrack === 'function') {
     var modsPdf = Object.keys(window.__assurModulosUsuario || {}).join(',');
     assurTrack('calc_hidraulica_pdf', { modulos: modsPdf });
-    assurTrack('generate_lead', { lead_source: 'calculadora_hidraulica', modulos: modsPdf });
+    assurTrack('generate_lead', { lead_source: 'calculadora_hidraulica', modulos: modsPdf, perfil: extra.perfil, etapa: extra.etapa, estado_obra: extra.estado_obra });
   }
   // ─────────────────────────────────────────────────────────────────────────
 
@@ -6487,7 +6546,8 @@ function m9EnviarLog(DN, carga_tipo, qTraf, qCalc, Bf, tipo, hr) {
 // ASSUR Reporte Log — Captura datos de contacto + módulos usados
 // Se llama al generar el PDF con nombre, teléfono y correo del usuario
 // =====================================================================
-function assurLogReporte(nombre, tel, correo) {
+function assurLogReporte(nombre, tel, correo, extra) {
+  extra = extra || {};
   if (!ASSUR_M9_LOG_URL || ASSUR_M9_LOG_URL === 'PENDIENTE_URL_APPS_SCRIPT') return;
   if (!window._assurSessId) {
     window._assurSessId = 'sess_' + Math.random().toString(36).substr(2, 9);
@@ -6510,6 +6570,13 @@ function assurLogReporte(nombre, tel, correo) {
     nombre:        nombre || '',
     telefono:      tel    || '',
     correo:        correo || '',
+    empresa:       extra.empresa || '',
+    estado_obra:   extra.estado_obra || '',
+    perfil:        extra.perfil || '',
+    etapa:         extra.etapa || '',
+    acepta_aviso:  !!extra.acepta_aviso,
+    acepta_info:   !!extra.acepta_info,
+    website:       extra.website || '',
     session_id:    window._assurSessId,
     modulos_usados: modulos.join(','),
     // M1 — Caudal

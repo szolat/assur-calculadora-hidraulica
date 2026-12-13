@@ -1,0 +1,18 @@
+{
+  "repository": "https://github.com/szolat/assur-calculadora-hidraulica",
+  "sourceBase": "7a26c3d",
+  "revision": "feat/hidraulica-crm-2026-12-13",
+  "reviewedOn": "2026-12-02",
+  "path": "index.html",
+  "algorithm": "sha256",
+  "scope": "Medición GA4 (G-4WYW3NN9VY, cross-domain assur.mx), eventos calc_hidraulica_calculo/pdf/generate_lead/whatsapp_click y log M9 solo con interacción del usuario",
+  "scripts": [
+    "cdfd3db81a75ded996474bbb4bab2860374b6e8d680fb18b60dbe3f6d4810018",
+    "dd7c082b906f53e67131fb1f449c62049c281eddbb3be80ce01bab48629c2058",
+    "4308d2e394a27263b5d8a31bea0ced157bac6276277a8506cd9f99756d0068c3",
+    "333968b7f45bdc68fe86d07b69ebda6f03d049578b030a72dd2351a57c462c52",
+    "1dca567956ce0b8d2ad0f8217a5e66bb97c86ff6443609c2caedb6ceb94d0044",
+    "4a8d15aa98349005835717a8e2bf6f39961694d7a9a9541595706a38a87cabbb"
+  ],
+  "body": "0552e4b907c0538fd1e9d41c8913ca108488745f9b51bc45b512638f5996ea1b"
+}
